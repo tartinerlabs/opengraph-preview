@@ -1,3 +1,10 @@
+# [0.5.0](https://github.com/tartinerlabs/opengraph-preview/compare/v0.4.2...v0.5.0) (2026-12-06)
+
+
+### Features
+
+* add video link previews ([d28275e](https://github.com/tartinerlabs/opengraph-preview/commit/d28275e71d307ee93ae9063f13d219669ccc2bfe))
+
 ## [0.4.2](https://github.com/tartinerlabs/opengraph-preview/compare/v0.4.1...v0.4.2) (2026-12-06)
 
 
