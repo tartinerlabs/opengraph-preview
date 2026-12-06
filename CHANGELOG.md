@@ -1,3 +1,10 @@
+## [0.4.2](https://github.com/tartinerlabs/opengraph-preview/compare/v0.4.1...v0.4.2) (2026-12-06)
+
+
+### Bug Fixes
+
+* bump pnpm to 12.26.0 for CVE-2026-145650 ([8bd554c](https://github.com/tartinerlabs/opengraph-preview/commit/8bd554c96f634c49f490f2ee02a88c4de90a34d3))
+
 ## [0.4.1](https://github.com/tartinerlabs/opengraph-preview/compare/v0.4.0...v0.4.1) (2026-09-24)
 
 
