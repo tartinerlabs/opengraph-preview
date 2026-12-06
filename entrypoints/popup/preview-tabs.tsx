@@ -41,6 +41,7 @@ import {
   OgImagePreview,
   RedditPreview,
   SlackPreview,
+  TelegramPreview,
   WhatsAppPreview,
   XPreview,
 } from "./platform-previews.tsx";
@@ -115,6 +116,14 @@ const PLATFORM_TABS: Array<{
     Preview: WhatsAppPreview,
     readsCardType: false,
     widthClassName: "max-w-[396px]",
+  },
+  {
+    icon: "simple-icons:telegram",
+    id: "telegram",
+    label: "Telegram",
+    Preview: TelegramPreview,
+    readsCardType: false,
+    widthClassName: "max-w-[420px]",
   },
   {
     icon: "simple-icons:reddit",
@@ -502,7 +511,8 @@ export function PreviewTabs({
           </Alert.Indicator>
           <Alert.Content>
             <Alert.Description className="text-[13px] leading-[18px] text-foreground">
-              Facebook, LinkedIn, Reddit, and WhatsApp cache the first scrape.{" "}
+              Facebook, LinkedIn, Reddit, Telegram, and WhatsApp cache the first
+              scrape.{" "}
               <span className="text-muted">This popup cannot clear it.</span>
             </Alert.Description>
           </Alert.Content>

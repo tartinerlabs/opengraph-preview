@@ -23,6 +23,7 @@ export const PLATFORM_IDS = [
   "slack",
   "discord",
   "whatsapp",
+  "telegram",
   "reddit",
 ] as const;
 
@@ -35,6 +36,7 @@ const OG_TEXT_CARDS = [
   "slack",
   "discord",
   "whatsapp",
+  "telegram",
 ] as const;
 
 // Cards that draw the og-first image (Discord reads og:image only).
@@ -45,6 +47,7 @@ const OG_IMAGE_CARDS = [
   "slack",
   "discord",
   "whatsapp",
+  "telegram",
   "reddit",
 ] as const;
 
@@ -64,8 +67,8 @@ export const CHECK_PLATFORMS: Record<CheckId, readonly PlatformId[]> = {
   "twitter-player-missing": ["x"],
   "twitter-player-size": ["x"],
   "twitter-player-url": ["x"],
-  // Discord is the only card here that draws og:video.
-  "og-video-url": ["discord"],
+  // The cards that draw og:video.
+  "og-video-url": ["discord", "telegram"],
   // Named in the message.
   "http-image": ["discord", "whatsapp"],
   // Plus any other card that draws the broken URL (see checksForPlatform).
@@ -143,11 +146,11 @@ export function platformImage(
 }
 
 /**
- * Discord swaps the link embed for a video embed when og:video points at a
+ * Discord and Telegram swap the image for a video when og:video points at a
  * media file. An HTML player (og:video:type text/html) only embeds for the
- * providers Discord allowlists, so it keeps the link embed here.
+ * providers they allowlist, so it keeps the image card here.
  */
-export function discordDrawsVideo(
+export function drawsOgVideo(
   tags: Pick<OpenGraphTags, "ogVideo" | "ogVideoType">,
 ): boolean {
   return (

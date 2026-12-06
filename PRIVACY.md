@@ -9,10 +9,11 @@ When you click the toolbar icon, the extension runs a script in the **active tab
 - `og:title` (or the page title)
 - `og:description` (or the page description)
 - `og:image` (or the Twitter image)
+- `og:video` and `twitter:player` (the video tags)
 - `og:url` (or the page URL)
 - `og:site_name` (or the hostname)
 
-It uses the current tab URL to skip browser-internal pages and to resolve relative image URLs. The `og:image` is then loaded in the popup so you can see it.
+It uses the current tab URL to skip browser-internal pages and to resolve relative image URLs. The `og:image` is then loaded in the popup so you can see it. If the page declares an `og:video` file, the Telegram preview also loads and plays it, muted, the way Telegram does.
 
 ## What is not collected or sent
 

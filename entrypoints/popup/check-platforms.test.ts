@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   CHECK_PLATFORMS,
   checksForPlatform,
-  discordDrawsVideo,
+  drawsOgVideo,
   PLATFORM_IDS,
   platformImage,
 } from "./check-platforms.ts";
@@ -289,16 +289,16 @@ describe("platformImage", () => {
   });
 });
 
-describe("discordDrawsVideo", () => {
+describe("drawsOgVideo", () => {
   it("should draw the video embed for an og:video media file", () => {
     expect(
-      discordDrawsVideo({
+      drawsOgVideo({
         ogVideo: "https://example.com/video.mp4",
         ogVideoType: "video/mp4",
       }),
     ).toBe(true);
     expect(
-      discordDrawsVideo({
+      drawsOgVideo({
         ogVideo: "https://example.com/video.mp4",
         ogVideoType: "",
       }),
@@ -306,14 +306,39 @@ describe("discordDrawsVideo", () => {
   });
 
   it("should keep the link embed with no og:video or an HTML player", () => {
-    expect(discordDrawsVideo({ ogVideo: "", ogVideoType: "video/mp4" })).toBe(
-      false,
-    );
+    expect(drawsOgVideo({ ogVideo: "", ogVideoType: "video/mp4" })).toBe(false);
     expect(
-      discordDrawsVideo({
+      drawsOgVideo({
         ogVideo: "https://example.com/embed/1",
         ogVideoType: "text/html",
       }),
     ).toBe(false);
+  });
+});
+
+describe("telegram", () => {
+  it("should get the og text, image and video checks", () => {
+    const pageTags = {
+      ...tags,
+      ogDescription: "",
+      ogImage: "",
+      ogImageRaw: "",
+      ogTitle: "",
+      ogVideo: "/video.mp4",
+    };
+    expect(
+      ids(
+        checksForPlatform(
+          evaluateChecks(pageTags, noMeta),
+          "telegram",
+          pageTags,
+        ),
+      ),
+    ).toEqual([
+      "missing-og-title",
+      "missing-og-description",
+      "missing-og-image",
+      "og-video-url",
+    ]);
   });
 });
