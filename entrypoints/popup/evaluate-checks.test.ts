@@ -26,6 +26,10 @@ const completeTags: OpenGraphTags = {
   ogSiteName: "Example",
   ogTitle: "Coffee",
   ogUrl: "https://example.com/coffee",
+  ogVideo: "",
+  ogVideoHeight: "",
+  ogVideoType: "",
+  ogVideoWidth: "",
   siteName: "Example",
   themeColor: "#111111",
   title: "Coffee",
@@ -34,6 +38,9 @@ const completeTags: OpenGraphTags = {
   twitterImage: "https://example.com/og.png",
   twitterImageAlt: "",
   twitterImageRaw: "https://example.com/og.png",
+  twitterPlayer: "",
+  twitterPlayerHeight: "",
+  twitterPlayerWidth: "",
   twitterTitle: "Coffee",
   url: "https://example.com/coffee",
 };
@@ -151,14 +158,64 @@ describe("evaluateChecks", () => {
     ).toContain("twitter:card is summary. X will not draw the large card.");
   });
 
-  it("should name twitter:card player as a large-image approximation", () => {
+  it("should not warn about a complete player card", () => {
+    expect(
+      evaluateChecks({
+        ...completeTags,
+        twitterCard: "player",
+        twitterPlayer: "https://example.com/embed/1",
+        twitterPlayerHeight: "270",
+        twitterPlayerWidth: "480",
+      }),
+    ).toEqual([]);
+  });
+
+  it("should name a player card with no twitter:player", () => {
     expect(
       evaluateChecks({ ...completeTags, twitterCard: "player" }).map(
         (check) => check.message,
       ),
     ).toContain(
-      "twitter:card is player. This popup draws the large image card, not the video player.",
+      "twitter:card is player but twitter:player is missing. X will not draw the player card.",
     );
+  });
+
+  it("should name a player card with no player size", () => {
+    expect(
+      evaluateChecks({
+        ...completeTags,
+        twitterCard: "player",
+        twitterPlayer: "https://example.com/embed/1",
+        twitterPlayerWidth: "480",
+      }).map((check) => check.id),
+    ).toEqual(["twitter-player-size"]);
+  });
+
+  it("should name a twitter:player URL that is not https", () => {
+    expect(
+      evaluateChecks({
+        ...completeTags,
+        twitterPlayer: "http://example.com/embed/1",
+      }).map((check) => check.message),
+    ).toContain(
+      "twitter:player is not an https URL (http://example.com/embed/1). X requires https for the player.",
+    );
+  });
+
+  it("should name an og:video URL crawlers cannot resolve", () => {
+    expect(
+      evaluateChecks({ ...completeTags, ogVideo: "/video.mp4" }).map(
+        (check) => check.message,
+      ),
+    ).toContain(
+      "og:video is not an absolute http(s) URL (/video.mp4). Crawlers will not resolve it.",
+    );
+    expect(
+      evaluateChecks({
+        ...completeTags,
+        ogVideo: "https://example.com/video.mp4",
+      }),
+    ).toEqual([]);
   });
 
   it("should name a relative og:image URL", () => {
