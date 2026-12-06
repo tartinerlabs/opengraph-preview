@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { discordDrawsVideo } from "./check-platforms.ts";
 import { displayHostname, type OpenGraphTags } from "./extract-open-graph.ts";
 import { PreviewImage } from "./preview-image.tsx";
 
@@ -21,6 +22,21 @@ function previewSrc(
     },
     src,
   };
+}
+
+// Static play affordance over a video poster. Nothing is loaded or played.
+function PlayOverlay({ className }: { className: string }) {
+  return (
+    <span
+      aria-hidden
+      className={`absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full ${className}`}
+    >
+      <svg className="size-1/2 translate-x-[6%]" viewBox="0 0 24 24">
+        <title>Play</title>
+        <path d="M8 5v14l11-7z" fill="currentColor" />
+      </svg>
+    </span>
+  );
 }
 
 export function OgImagePreview({
@@ -49,12 +65,14 @@ export function XPreview({
   twitterCard,
   twitterDescription,
   twitterImage,
+  twitterPlayer,
   twitterTitle,
   url,
 }: PlatformPreviewProps) {
   const domain = displayHostname(url);
   const card = twitterCard.trim().toLowerCase();
   const isLarge = card === "summary_large_image" || card === "player";
+  const isPlayer = card === "player" && Boolean(twitterPlayer.trim());
   const cardTitle = twitterTitle || title;
   const cardDescription = twitterDescription || description;
   const cardImage = twitterImage || image;
@@ -99,6 +117,9 @@ export function XPreview({
           className="size-full object-cover"
           {...imageSrc}
         />
+        {showOverlay && isPlayer ? (
+          <PlayOverlay className="size-[68px] border-4 border-white bg-[#1d9bf0] text-white" />
+        ) : null}
         {showOverlay && cardTitle ? (
           <p className="absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] truncate rounded bg-black/75 px-1 text-[13px] leading-4 text-white">
             {cardTitle}
@@ -260,13 +281,17 @@ export function DiscordPreview({
   ogImageWidth,
   ogSiteName,
   ogTitle,
+  ogVideo,
+  ogVideoType,
   onImageBroken,
   themeColor,
   title,
   twitterCard,
 }: PlatformPreviewProps) {
   const embedTitle = ogTitle || title;
-  const embedDescription = ogDescription || description;
+  // Discord's video embed drops the description and always draws the poster large.
+  const video = discordDrawsVideo({ ogVideo, ogVideoType });
+  const embedDescription = video ? "" : ogDescription || description;
   const barColor = themeColor || "#202225";
   const large = discordUsesLargeImage(
     twitterCard,
@@ -276,8 +301,8 @@ export function DiscordPreview({
     ogImageHeight,
   );
   const imageSrc = previewSrc(ogImage, brokenImageUrls, onImageBroken);
-  const showLarge = Boolean(ogImage) && large;
-  const showThumb = Boolean(ogImage) && !large && !imageSrc.broken;
+  const showLarge = video || (Boolean(ogImage) && large);
+  const showThumb = Boolean(ogImage) && !video && !large && !imageSrc.broken;
 
   return (
     <div className="flex overflow-hidden rounded font-sans">
@@ -298,12 +323,15 @@ export function DiscordPreview({
             </p>
           ) : null}
           {showLarge ? (
-            <div className="mt-2 overflow-hidden rounded">
+            <div className="relative mt-2 overflow-hidden rounded">
               <PreviewImage
                 alt={embedTitle}
                 className="max-h-[300px] w-full object-contain"
                 {...imageSrc}
               />
+              {video && ogImage && !imageSrc.broken ? (
+                <PlayOverlay className="size-12 bg-black/60 text-white" />
+              ) : null}
             </div>
           ) : null}
         </div>

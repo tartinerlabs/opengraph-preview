@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   CHECK_PLATFORMS,
   checksForPlatform,
+  discordDrawsVideo,
   PLATFORM_IDS,
   platformImage,
 } from "./check-platforms.ts";
@@ -26,6 +27,10 @@ const tags: OpenGraphTags = {
   ogSiteName: "Example",
   ogTitle: "Coffee",
   ogUrl: "https://example.com/coffee",
+  ogVideo: "",
+  ogVideoHeight: "",
+  ogVideoType: "",
+  ogVideoWidth: "",
   siteName: "Example",
   themeColor: "#111111",
   title: "Coffee",
@@ -34,6 +39,9 @@ const tags: OpenGraphTags = {
   twitterImage: "https://example.com/og.png",
   twitterImageAlt: "",
   twitterImageRaw: "https://example.com/og.png",
+  twitterPlayer: "",
+  twitterPlayerHeight: "",
+  twitterPlayerWidth: "",
   twitterTitle: "Coffee",
   url: "https://example.com/coffee",
 };
@@ -278,5 +286,34 @@ describe("platformImage", () => {
       "https://example.com/tw.png",
     );
     expect(platformImage("image", images)).toBe("https://example.com/tw.png");
+  });
+});
+
+describe("discordDrawsVideo", () => {
+  it("should draw the video embed for an og:video media file", () => {
+    expect(
+      discordDrawsVideo({
+        ogVideo: "https://example.com/video.mp4",
+        ogVideoType: "video/mp4",
+      }),
+    ).toBe(true);
+    expect(
+      discordDrawsVideo({
+        ogVideo: "https://example.com/video.mp4",
+        ogVideoType: "",
+      }),
+    ).toBe(true);
+  });
+
+  it("should keep the link embed with no og:video or an HTML player", () => {
+    expect(discordDrawsVideo({ ogVideo: "", ogVideoType: "video/mp4" })).toBe(
+      false,
+    );
+    expect(
+      discordDrawsVideo({
+        ogVideo: "https://example.com/embed/1",
+        ogVideoType: "text/html",
+      }),
+    ).toBe(false);
   });
 });

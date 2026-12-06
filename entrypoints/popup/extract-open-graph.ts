@@ -16,6 +16,10 @@ export type OpenGraphTags = {
   ogSiteName: string;
   ogTitle: string;
   ogUrl: string;
+  ogVideo: string;
+  ogVideoHeight: string;
+  ogVideoType: string;
+  ogVideoWidth: string;
   siteName: string;
   themeColor: string;
   title: string;
@@ -24,6 +28,9 @@ export type OpenGraphTags = {
   twitterImage: string;
   twitterImageAlt: string;
   twitterImageRaw: string;
+  twitterPlayer: string;
+  twitterPlayerHeight: string;
+  twitterPlayerWidth: string;
   twitterTitle: string;
   url: string;
 };
@@ -237,6 +244,45 @@ export async function readOpenGraphFromDocument(): Promise<OpenGraphTags> {
     'meta[name="twitter:image:alt"]',
     'meta[property="twitter:image:alt"]',
   );
+  const twitterPlayer = read(
+    document,
+    'meta[name="twitter:player"]',
+    'meta[property="twitter:player"]',
+  );
+  const twitterPlayerWidth = read(
+    document,
+    'meta[name="twitter:player:width"]',
+    'meta[property="twitter:player:width"]',
+  );
+  const twitterPlayerHeight = read(
+    document,
+    'meta[name="twitter:player:height"]',
+    'meta[property="twitter:player:height"]',
+  );
+  const ogVideo = read(
+    document,
+    'meta[property="og:video"]',
+    'meta[name="og:video"]',
+    'meta[property="og:video:url"]',
+    'meta[name="og:video:url"]',
+    'meta[property="og:video:secure_url"]',
+    'meta[name="og:video:secure_url"]',
+  );
+  const ogVideoType = read(
+    document,
+    'meta[property="og:video:type"]',
+    'meta[name="og:video:type"]',
+  );
+  const ogVideoWidth = read(
+    document,
+    'meta[property="og:video:width"]',
+    'meta[name="og:video:width"]',
+  );
+  const ogVideoHeight = read(
+    document,
+    'meta[property="og:video:height"]',
+    'meta[name="og:video:height"]',
+  );
   const themeColor = read(document, 'meta[name="theme-color"]');
 
   const title = ogTitle || twitterTitle || document.title;
@@ -321,6 +367,24 @@ export async function readOpenGraphFromDocument(): Promise<OpenGraphTags> {
         'meta[property="twitter:image"]',
       ],
     },
+    {
+      name: "og:video",
+      selectors: [
+        'meta[property="og:video"]',
+        'meta[name="og:video"]',
+        'meta[property="og:video:url"]',
+        'meta[name="og:video:url"]',
+        'meta[property="og:video:secure_url"]',
+        'meta[name="og:video:secure_url"]',
+      ],
+    },
+    {
+      name: "twitter:player",
+      selectors: [
+        'meta[name="twitter:player"]',
+        'meta[property="twitter:player"]',
+      ],
+    },
     { name: "theme-color", selectors: ['meta[name="theme-color"]'] },
   ];
 
@@ -395,6 +459,10 @@ export async function readOpenGraphFromDocument(): Promise<OpenGraphTags> {
     ogSiteName,
     ogTitle,
     ogUrl,
+    ogVideo,
+    ogVideoHeight,
+    ogVideoType,
+    ogVideoWidth,
     siteName,
     themeColor,
     title,
@@ -403,6 +471,9 @@ export async function readOpenGraphFromDocument(): Promise<OpenGraphTags> {
     twitterImage,
     twitterImageAlt,
     twitterImageRaw: twitterImage,
+    twitterPlayer,
+    twitterPlayerHeight,
+    twitterPlayerWidth,
     twitterTitle,
     url,
   };

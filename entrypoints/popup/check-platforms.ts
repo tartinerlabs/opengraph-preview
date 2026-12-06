@@ -60,6 +60,12 @@ export const CHECK_PLATFORMS: Record<CheckId, readonly PlatformId[]> = {
   "description-length": ["x"],
   // All three pick their card variant from twitter:card.
   "twitter-card": ["x", "slack", "discord"],
+  // Only X draws the player card.
+  "twitter-player-missing": ["x"],
+  "twitter-player-size": ["x"],
+  "twitter-player-url": ["x"],
+  // Discord is the only card here that draws og:video.
+  "og-video-url": ["discord"],
   // Named in the message.
   "http-image": ["discord", "whatsapp"],
   // Plus any other card that draws the broken URL (see checksForPlatform).
@@ -134,4 +140,18 @@ export function platformImage(
     return tags.ogImage;
   }
   return tags.image;
+}
+
+/**
+ * Discord swaps the link embed for a video embed when og:video points at a
+ * media file. An HTML player (og:video:type text/html) only embeds for the
+ * providers Discord allowlists, so it keeps the link embed here.
+ */
+export function discordDrawsVideo(
+  tags: Pick<OpenGraphTags, "ogVideo" | "ogVideoType">,
+): boolean {
+  return (
+    Boolean(tags.ogVideo.trim()) &&
+    !tags.ogVideoType.trim().toLowerCase().startsWith("text/html")
+  );
 }

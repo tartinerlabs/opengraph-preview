@@ -166,6 +166,30 @@ const RAW_TAG_ROWS: Array<{
   },
   {
     group: "Open Graph",
+    label: "og:video",
+    mono: true,
+    value: (tags) => tags.ogVideo,
+  },
+  {
+    group: "Open Graph",
+    label: "og:video:type",
+    mono: true,
+    value: (tags) => tags.ogVideoType,
+  },
+  {
+    group: "Open Graph",
+    label: "og:video:width",
+    mono: true,
+    value: (tags) => tags.ogVideoWidth,
+  },
+  {
+    group: "Open Graph",
+    label: "og:video:height",
+    mono: true,
+    value: (tags) => tags.ogVideoHeight,
+  },
+  {
+    group: "Open Graph",
     label: "og:url",
     mono: true,
     value: (tags) => tags.ogUrl,
@@ -199,6 +223,24 @@ const RAW_TAG_ROWS: Array<{
     label: "twitter:image",
     mono: true,
     value: (tags) => tags.twitterImageRaw,
+  },
+  {
+    group: "X",
+    label: "twitter:player",
+    mono: true,
+    value: (tags) => tags.twitterPlayer,
+  },
+  {
+    group: "X",
+    label: "twitter:player:width",
+    mono: true,
+    value: (tags) => tags.twitterPlayerWidth,
+  },
+  {
+    group: "X",
+    label: "twitter:player:height",
+    mono: true,
+    value: (tags) => tags.twitterPlayerHeight,
   },
   {
     group: "Other",

@@ -7,6 +7,10 @@ export const CHECK_IDS = [
   "title-length",
   "description-length",
   "twitter-card",
+  "twitter-player-missing",
+  "twitter-player-size",
+  "twitter-player-url",
+  "og-video-url",
   "relative-image",
   "http-image",
   "image-broken",
@@ -165,11 +169,22 @@ export function evaluateChecks(
 
   const card = tags.twitterCard.trim().toLowerCase();
   if (card === "player") {
-    checks.push({
-      id: "twitter-card",
-      message:
-        "twitter:card is player. This popup draws the large image card, not the video player.",
-    });
+    if (!tags.twitterPlayer) {
+      checks.push({
+        id: "twitter-player-missing",
+        message:
+          "twitter:card is player but twitter:player is missing. X will not draw the player card.",
+      });
+    } else if (
+      parsePositiveInt(tags.twitterPlayerWidth) === null ||
+      parsePositiveInt(tags.twitterPlayerHeight) === null
+    ) {
+      checks.push({
+        id: "twitter-player-size",
+        message:
+          "twitter:player:width and twitter:player:height are not both set. X requires them for the player card.",
+      });
+    }
   } else if (card !== "summary_large_image") {
     if (!card) {
       checks.push({
@@ -182,6 +197,22 @@ export function evaluateChecks(
         message: `twitter:card is ${tags.twitterCard.trim()}. X will not draw the large card.`,
       });
     }
+  }
+
+  const twitterPlayer = tags.twitterPlayer.trim();
+  if (twitterPlayer && !/^https:\/\//i.test(twitterPlayer)) {
+    checks.push({
+      id: "twitter-player-url",
+      message: `twitter:player is not an https URL (${twitterPlayer}). X requires https for the player.`,
+    });
+  }
+
+  const ogVideo = tags.ogVideo.trim();
+  if (ogVideo && !isAbsoluteHttpUrl(ogVideo)) {
+    checks.push({
+      id: "og-video-url",
+      message: `og:video is not an absolute http(s) URL (${ogVideo}). Crawlers will not resolve it.`,
+    });
   }
 
   const primaryRaw = tags.ogImageRaw || tags.twitterImageRaw;
