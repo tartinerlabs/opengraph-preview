@@ -17,7 +17,7 @@ const COPY: Record<
   { description: string; icon: string; title: string }
 > = {
   broken: {
-    description: "The og:image URL did not return an image.",
+    description: "The image URL did not return an image.",
     icon: "gravity-ui:circle-xmark",
     title: "Image failed to load",
   },

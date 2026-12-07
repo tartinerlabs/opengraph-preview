@@ -335,10 +335,10 @@ describe("telegram", () => {
         ),
       ),
     ).toEqual([
+      "og-video-url",
       "missing-og-title",
       "missing-og-description",
       "missing-og-image",
-      "og-video-url",
     ]);
   });
 });

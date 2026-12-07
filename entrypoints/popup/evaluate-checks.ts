@@ -29,9 +29,13 @@ export const CHECK_IDS = [
 
 export type CheckId = (typeof CHECK_IDS)[number];
 
+// An error breaks a card or hides tags from crawlers; a note is advisory.
+export type CheckSeverity = "error" | "note";
+
 export type Check = {
   id: CheckId;
   message: string;
+  severity: CheckSeverity;
 };
 
 export type ImageMeta = {
@@ -83,7 +87,7 @@ export function evaluateChecks(
   tags: OpenGraphTags,
   imageMeta: ImageMeta = { naturalHeight: null, naturalWidth: null },
 ): Check[] {
-  const checks: Check[] = [];
+  const checks: Array<Omit<Check, "severity"> & { severity?: "error" }> = [];
 
   if (!tags.ogTitle) {
     if (tags.twitterTitle) {
@@ -99,7 +103,8 @@ export function evaluateChecks(
     } else {
       checks.push({
         id: "missing-og-title",
-        message: "og:title is missing.",
+        message: "og:title is missing. Previews draw no title.",
+        severity: "error",
       });
     }
   }
@@ -119,7 +124,7 @@ export function evaluateChecks(
     } else {
       checks.push({
         id: "missing-og-description",
-        message: "og:description is missing.",
+        message: "og:description is missing. Previews draw no description.",
       });
     }
   }
@@ -134,7 +139,8 @@ export function evaluateChecks(
     } else {
       checks.push({
         id: "missing-og-image",
-        message: "og:image is missing.",
+        message: "og:image is missing. Previews draw no image.",
+        severity: "error",
       });
     }
   }
@@ -174,6 +180,7 @@ export function evaluateChecks(
         id: "twitter-player-missing",
         message:
           "twitter:card is player but twitter:player is missing. X will not draw the player card.",
+        severity: "error",
       });
     } else if (
       parsePositiveInt(tags.twitterPlayerWidth) === null ||
@@ -183,6 +190,7 @@ export function evaluateChecks(
         id: "twitter-player-size",
         message:
           "twitter:player:width and twitter:player:height are not both set. X requires them for the player card.",
+        severity: "error",
       });
     }
   } else if (card !== "summary_large_image") {
@@ -204,6 +212,7 @@ export function evaluateChecks(
     checks.push({
       id: "twitter-player-url",
       message: `twitter:player is not an https URL (${twitterPlayer}). X requires https for the player.`,
+      severity: "error",
     });
   }
 
@@ -212,6 +221,7 @@ export function evaluateChecks(
     checks.push({
       id: "og-video-url",
       message: `og:video is not an absolute http(s) URL (${ogVideo}). Crawlers will not resolve it.`,
+      severity: "error",
     });
   }
 
@@ -224,11 +234,13 @@ export function evaluateChecks(
     checks.push({
       id: "relative-image",
       message: `${primaryTag} is a ${imageScheme.toLowerCase()}: URL. Crawlers only fetch http(s) images.`,
+      severity: "error",
     });
   } else if (primaryRaw && isRelativeImageUrl(primaryRaw)) {
     checks.push({
       id: "relative-image",
       message: `${primaryTag} is a relative URL (${primaryRaw}). Crawlers will not resolve it.`,
+      severity: "error",
     });
   }
 
@@ -239,6 +251,7 @@ export function evaluateChecks(
     checks.push({
       id: "http-image",
       message: `${primaryTag} uses ${httpImage}. WhatsApp and Discord require https.`,
+      severity: "error",
     });
   }
 
@@ -247,6 +260,7 @@ export function evaluateChecks(
     checks.push({
       id: "image-broken",
       message: "The og:image URL did not return an image.",
+      severity: "error",
     });
   }
   if (
@@ -257,6 +271,7 @@ export function evaluateChecks(
     checks.push({
       id: "twitter-image-broken",
       message: "The twitter:image URL did not return an image.",
+      severity: "error",
     });
   }
 
@@ -266,6 +281,7 @@ export function evaluateChecks(
     checks.push({
       id: "crawler-invisible",
       message: `${named} ${verb} present in the live DOM but missing from the HTML source. Crawlers will not see ${tags.crawlerInvisibleTags.length === 1 ? "this tag" : "these tags"}.`,
+      severity: "error",
     });
   }
 
@@ -273,6 +289,7 @@ export function evaluateChecks(
     checks.push({
       id: "image-format",
       message: `${primaryTag} is an SVG (${primaryRaw}). Social platforms do not render SVG og:image.`,
+      severity: "error",
     });
   }
 
@@ -289,6 +306,7 @@ export function evaluateChecks(
     checks.push({
       id: "og-url-relative",
       message: `og:url is not an absolute http(s) URL (${ogUrl}). Crawlers will not resolve it.`,
+      severity: "error",
     });
   } else if (
     ogUrl &&
@@ -352,6 +370,7 @@ export function evaluateChecks(
     checks.push({
       id: "image-file-size",
       message: `${primaryTag} is ${formatBytes(bytes)}. Facebook rejects images over 8 MB.`,
+      severity: "error",
     });
   } else if (primaryRaw && bytes !== null && bytes > WHATSAPP_MAX_BYTES) {
     checks.push({
@@ -360,7 +379,23 @@ export function evaluateChecks(
     });
   }
 
-  return checks;
+  // Errors first; the sort is stable, so each tier keeps the order above.
+  return checks
+    .map((check): Check => ({ ...check, severity: check.severity ?? "note" }))
+    .sort(
+      (a, b) => Number(b.severity === "error") - Number(a.severity === "error"),
+    );
+}
+
+/** "1 error, 4 notes", "2 notes", or "No issues". */
+export function issuesLabel(checks: readonly Check[]): string {
+  const errors = checks.filter((check) => check.severity === "error").length;
+  const notes = checks.length - errors;
+  const parts = [
+    errors ? `${errors} ${errors === 1 ? "error" : "errors"}` : "",
+    notes ? `${notes} ${notes === 1 ? "note" : "notes"}` : "",
+  ].filter(Boolean);
+  return parts.join(", ") || "No issues";
 }
 
 /** Splits a check message at its first sentence: the lead states the fault, the detail explains it. */

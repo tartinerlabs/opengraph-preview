@@ -48,10 +48,10 @@ function LoadingBody() {
       <Skeleton
         animationType="shimmer"
         aria-hidden
-        className="bg-default mx-3 mt-0.5 h-10 rounded-full"
+        className="bg-default mx-3 mt-1 h-10 rounded-full"
       />
       <div aria-hidden className="stage mx-3 mt-3 mb-4 rounded-3xl p-2">
-        <div className="flex gap-2 px-1 pt-1 pb-2.5">
+        <div className="flex gap-2 px-1 pt-1 pb-2">
           <Skeleton
             animationType="shimmer"
             className="bg-default h-4 w-28 rounded-md"
@@ -101,7 +101,7 @@ function App() {
                 </>
               }
               icon="gravity-ui:lock"
-              mediaClassName="bg-accent-soft text-accent-soft-foreground shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--accent)_18%,transparent)]"
+              mediaClassName="bg-accent-soft text-accent-soft-foreground soft-ring-accent"
               title="Restricted page"
             />
           </main>
@@ -114,9 +114,9 @@ function App() {
           />
           <main>
             <StateCard
-              description="Reading this tab's tags returned no result."
+              description="This tab's tags could not be read. Reload the page, then reopen this popup. Some browser and store pages cannot be read at all."
               icon="gravity-ui:circle-exclamation"
-              mediaClassName="bg-warning-soft text-warning-soft-foreground shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--warning)_28%,transparent)]"
+              mediaClassName="bg-warning-soft text-warning-soft-foreground soft-ring-warning"
               title="Preview unavailable"
             />
           </main>

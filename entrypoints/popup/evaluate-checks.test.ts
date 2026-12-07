@@ -4,6 +4,7 @@ import {
   fallbackNote,
   isHttpOnPublicHost,
   isRelativeImageUrl,
+  issuesLabel,
   splitCheckMessage,
 } from "./evaluate-checks.ts";
 import type { OpenGraphTags } from "./extract-open-graph.ts";
@@ -139,7 +140,7 @@ describe("evaluateChecks", () => {
         twitterImage: "",
         twitterImageRaw: "",
       }).map((check) => check.message),
-    ).toContain("og:image is missing.");
+    ).toContain("og:image is missing. Previews draw no image.");
   });
 
   it("should warn when twitter:card is missing", () => {
@@ -726,5 +727,47 @@ describe("fallbackNote", () => {
     expect(fallbackNote("og:url", empty)).toBeNull();
     expect(fallbackNote("og:site_name", empty)).toBeNull();
     expect(fallbackNote("og:image:width", empty)).toBeNull();
+  });
+});
+
+describe("check severity", () => {
+  it("should list errors before notes", () => {
+    const checks = evaluateChecks(
+      { ...completeTags, ogImageAlt: "", twitterCard: "" },
+      {
+        brokenImageUrls: new Set([completeTags.ogImage]),
+        naturalHeight: null,
+        naturalWidth: null,
+      },
+    );
+    expect(checks.map((check) => [check.id, check.severity])).toEqual([
+      ["image-broken", "error"],
+      ["twitter-card", "note"],
+      ["missing-image-alt", "note"],
+    ]);
+  });
+
+  it("should treat a missing og:image as a note only when twitter:image covers it", () => {
+    const severityOf = (twitterImageRaw: string) =>
+      evaluateChecks({ ...completeTags, ogImageRaw: "", twitterImageRaw }).find(
+        (check) => check.id === "missing-og-image",
+      )?.severity;
+    expect(severityOf("https://example.com/og.png")).toBe("note");
+    expect(severityOf("")).toBe("error");
+  });
+});
+
+describe("issuesLabel", () => {
+  it("should count errors and notes separately", () => {
+    const error = {
+      id: "image-broken",
+      message: "",
+      severity: "error",
+    } as const;
+    const note = { id: "twitter-card", message: "", severity: "note" } as const;
+    expect(issuesLabel([])).toBe("No issues");
+    expect(issuesLabel([error])).toBe("1 error");
+    expect(issuesLabel([note, note])).toBe("2 notes");
+    expect(issuesLabel([error, note, note])).toBe("1 error, 2 notes");
   });
 });

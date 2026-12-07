@@ -6,7 +6,9 @@ import { createRequire } from "node:module";
 // Adding an icon to the UI means adding its name here.
 export const ICON_NAMES = {
   "gravity-ui": [
+    "arrows-rotate-right",
     "check",
+    "chevron-down",
     "circle-check",
     "circle-exclamation",
     "circle-info",
@@ -16,7 +18,7 @@ export const ICON_NAMES = {
     "globe",
     "lock",
     "picture",
-    "triangle-exclamation",
+    "xmark",
   ],
   "simple-icons": [
     "discord",
