@@ -2,7 +2,7 @@
   "name": "@tartinerlabs/opengraph-preview",
   "description": "Preview a page's og:image and social link cards, with checks for missing or broken Open Graph tags. Works on localhost.",
   "private": true,
-  "version": "0.10.0",
+  "version": "0.10.1",
   "type": "module",
   "scripts": {
     "dev": "wxt",
