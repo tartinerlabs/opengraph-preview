@@ -1,6 +1,6 @@
 {
   "name": "@tartinerlabs/opengraph-preview",
-  "description": "See a page's og:image and link cards for X, Facebook, LinkedIn, Slack, Discord, WhatsApp, Telegram and Reddit, even on localhost.",
+  "description": "Preview a page's og:image and social link cards, with checks for missing or broken Open Graph tags. Works on localhost.",
   "private": true,
   "version": "0.10.0",
   "type": "module",
