@@ -1,3 +1,10 @@
+# [0.6.0](https://github.com/tartinerlabs/opengraph-preview/compare/v0.5.0...v0.6.0) (2026-12-07)
+
+
+### Features
+
+* add Telegram preview ([901533e](https://github.com/tartinerlabs/opengraph-preview/commit/901533e45dce5d82edea259a7338e3ede9b4449c))
+
 # [0.5.0](https://github.com/tartinerlabs/opengraph-preview/compare/v0.4.2...v0.5.0) (2026-12-06)
 
 
