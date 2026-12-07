@@ -19,6 +19,13 @@
 
 * add video link previews ([d28275e](https://github.com/tartinerlabs/opengraph-preview/commit/d28275e71d307ee93ae9063f13d219669ccc2bfe))
 
+## [0.10.0](https://github.com/tartinerlabs/opengraph-preview/compare/v0.9.0...v0.10.0) (2026-12-07)
+
+
+### Features
+
+* add missing og:image dimensions check ([729f402](https://github.com/tartinerlabs/opengraph-preview/commit/729f402e22784a3d1b71c80da1b4a332c029b8d9))
+
 ## [0.9.0](https://github.com/tartinerlabs/opengraph-preview/compare/v0.8.0...v0.9.0) (2026-12-07)
 
 
