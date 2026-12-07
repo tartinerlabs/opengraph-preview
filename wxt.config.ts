@@ -7,6 +7,9 @@ export default defineConfig({
   vite: () => ({
     plugins: [tailwindcss(), iconSubset()],
   }),
+  zip: {
+    name: "opengraph-preview",
+  },
   manifest: {
     name: "Open Graph Preview",
     permissions: ["activeTab", "scripting"],
