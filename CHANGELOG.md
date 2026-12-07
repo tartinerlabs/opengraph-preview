@@ -19,6 +19,13 @@
 
 * add video link previews ([d28275e](https://github.com/tartinerlabs/opengraph-preview/commit/d28275e71d307ee93ae9063f13d219669ccc2bfe))
 
+## [0.10.1](https://github.com/tartinerlabs/opengraph-preview/compare/v0.10.0...v0.10.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* remove platform list from description ([5558791](https://github.com/tartinerlabs/opengraph-preview/commit/55587919824fece4df8ccd4187a0d31523c01389))
+
 ## [0.10.0](https://github.com/tartinerlabs/opengraph-preview/compare/v0.9.0...v0.10.0) (2026-12-07)
 
 
