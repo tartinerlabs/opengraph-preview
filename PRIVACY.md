@@ -31,6 +31,10 @@ Page content stays in your browser for that preview. Closing the popup discards 
 - **activeTab** — identify the tab you opened the popup on
 - **scripting** — read the Open Graph tags from that tab
 
+## Limited Use
+
+Open Graph Preview's use of the page content it reads adheres to the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/policies), including the Limited Use requirements. The content is used only to draw the preview you asked for.
+
 ## Contact
 
 https://github.com/tartinerlabs/opengraph-preview
