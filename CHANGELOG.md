@@ -1,3 +1,10 @@
+# [0.7.0](https://github.com/tartinerlabs/opengraph-preview/compare/v0.6.0...v0.7.0) (2026-12-07)
+
+
+### Features
+
+* add platform rail and check severity ([3f0b3e0](https://github.com/tartinerlabs/opengraph-preview/commit/3f0b3e06d11062a81cda8041d0f924c3872db02a))
+
 # [0.6.0](https://github.com/tartinerlabs/opengraph-preview/compare/v0.5.0...v0.6.0) (2026-12-07)
 
 
