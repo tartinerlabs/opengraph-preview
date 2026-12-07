@@ -19,6 +19,13 @@
 
 * add video link previews ([d28275e](https://github.com/tartinerlabs/opengraph-preview/commit/d28275e71d307ee93ae9063f13d219669ccc2bfe))
 
+## [0.9.0](https://github.com/tartinerlabs/opengraph-preview/compare/v0.8.0...v0.9.0) (2026-12-07)
+
+
+### Features
+
+* copy fix as meta tags from checks ([ff5928a](https://github.com/tartinerlabs/opengraph-preview/commit/ff5928a6810964e253f13daca62d842309c9d4e4))
+
 ## [0.8.0](https://github.com/tartinerlabs/opengraph-preview/compare/v0.7.0...v0.8.0) (2026-12-07)
 
 
