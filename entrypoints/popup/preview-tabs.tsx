@@ -29,6 +29,7 @@ import {
   type Check,
   evaluateChecks,
   fallbackNote,
+  fixSnippet,
   issuesLabel,
   splitCheckMessage,
 } from "./evaluate-checks.ts";
@@ -362,6 +363,7 @@ export function PreviewTabs({
     naturalHeight,
     naturalWidth,
   });
+  const fix = fixSnippet(tags, checks, { naturalHeight, naturalWidth });
   const previewProps: PreviewProps = {
     ...tags,
     brokenImageUrls,
@@ -544,7 +546,12 @@ export function PreviewTabs({
             },
           )}
         </Tabs>
-        <ChecksSection checks={checks} checksRef={checksRef} url={tags.url} />
+        <ChecksSection
+          checks={checks}
+          checksRef={checksRef}
+          fix={fix}
+          url={tags.url}
+        />
         <RawTagsSection tags={tags} />
         <div className="h-4" />
       </main>
@@ -593,10 +600,13 @@ function RelatedIssue({
 function ChecksSection({
   checks,
   checksRef,
+  fix,
   url,
 }: {
   checks: Check[];
   checksRef: RefObject<HTMLElement | null>;
+  // Meta tags that resolve the fixable checks; empty when there are none.
+  fix: string;
   url: string;
 }) {
   return (
@@ -620,6 +630,14 @@ function ChecksSection({
               {issuesLabel(checks)}
             </ItemCardGroup.Description>
           </div>
+          {fix ? (
+            <CopyButton
+              icon="gravity-ui:code"
+              label="fix as meta tags"
+              tooltip="Copy fix as meta tags"
+              value={fix}
+            />
+          ) : null}
           {checks.length > 0 ? (
             <CopyButton
               label="issues"
@@ -837,7 +855,17 @@ function RawTagsSection({ tags }: { tags: OpenGraphTags }) {
   );
 }
 
-function CopyButton({ label, value }: { label: string; value: string }) {
+function CopyButton({
+  icon = "gravity-ui:copy",
+  label,
+  tooltip = "Copy",
+  value,
+}: {
+  icon?: string;
+  label: string;
+  tooltip?: string;
+  value: string;
+}) {
   const [result, setResult] = useState<"copied" | "failed" | null>(null);
   const timeoutRef = useRef<number | undefined>(undefined);
 
@@ -880,7 +908,7 @@ function CopyButton({ label, value }: { label: string; value: string }) {
                 ? "gravity-ui:check"
                 : result === "failed"
                   ? "gravity-ui:xmark"
-                  : "gravity-ui:copy"
+                  : icon
             }
             key={result ?? "copy"}
           />
@@ -890,7 +918,7 @@ function CopyButton({ label, value }: { label: string; value: string }) {
             ? "Copied"
             : result === "failed"
               ? "Copy failed"
-              : "Copy"}
+              : tooltip}
         </Tooltip.Content>
       </Tooltip>
       <span aria-live="polite" className="sr-only">

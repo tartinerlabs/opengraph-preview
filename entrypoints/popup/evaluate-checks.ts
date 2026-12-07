@@ -454,6 +454,81 @@ export function fallbackNote(tag: string, tags: OpenGraphTags): string | null {
   }
 }
 
+/**
+ * The meta tags that resolve the checks with a mechanical fix, one per line,
+ * filled from values the page already has. Empty when no check has one.
+ */
+export function fixSnippet(
+  tags: OpenGraphTags,
+  checks: readonly Check[],
+  imageMeta: ImageMeta = { naturalHeight: null, naturalWidth: null },
+): string {
+  const ids = new Set(checks.map((check) => check.id));
+  const lines: string[] = [];
+  const add = (tag: string, content: string) => {
+    if (content) {
+      const attribute = tag.startsWith("twitter:") ? "name" : "property";
+      lines.push(
+        `<meta ${attribute}="${tag}" content="${escapeAttribute(content)}">`,
+      );
+    }
+  };
+
+  if (ids.has("missing-og-title")) {
+    add("og:title", (tags.twitterTitle || tags.title).trim());
+  }
+  if (ids.has("missing-og-description")) {
+    add("og:description", (tags.twitterDescription || tags.description).trim());
+  }
+  if (ids.has("missing-og-image") && isAbsoluteHttpUrl(tags.twitterImage)) {
+    add("og:image", tags.twitterImage);
+  }
+
+  const primaryRaw = tags.ogImageRaw || tags.twitterImageRaw;
+  const resolvedImage = tags.ogImageRaw ? tags.ogImage : tags.twitterImage;
+  if (
+    ids.has("relative-image") &&
+    isRelativeImageUrl(primaryRaw) &&
+    isAbsoluteHttpUrl(resolvedImage)
+  ) {
+    add(tags.ogImageRaw ? "og:image" : "twitter:image", resolvedImage);
+  }
+
+  if (
+    ids.has("image-dimension-mismatch") &&
+    imageMeta.naturalWidth !== null &&
+    imageMeta.naturalHeight !== null
+  ) {
+    add("og:image:width", String(imageMeta.naturalWidth));
+    add("og:image:height", String(imageMeta.naturalHeight));
+  }
+
+  if (ids.has("og-url-relative")) {
+    try {
+      const resolved = new URL(tags.ogUrl.trim(), tags.url).href;
+      if (isAbsoluteHttpUrl(resolved)) {
+        add("og:url", resolved);
+      }
+    } catch {
+      // No usable base URL; leave og:url out.
+    }
+  }
+
+  if (ids.has("twitter-card") && !tags.twitterCard.trim()) {
+    add("twitter:card", primaryRaw ? "summary_large_image" : "summary");
+  }
+
+  return lines.join("\n");
+}
+
+function escapeAttribute(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
 function countCharacters(value: string): number {
   return Array.from(value.trim()).length;
 }

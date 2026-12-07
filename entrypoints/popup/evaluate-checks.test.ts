@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   evaluateChecks,
   fallbackNote,
+  fixSnippet,
   isHttpOnPublicHost,
   isRelativeImageUrl,
   issuesLabel,
@@ -769,5 +770,99 @@ describe("issuesLabel", () => {
     expect(issuesLabel([error])).toBe("1 error");
     expect(issuesLabel([note, note])).toBe("2 notes");
     expect(issuesLabel([error, note, note])).toBe("1 error, 2 notes");
+  });
+});
+
+describe("fixSnippet", () => {
+  const snippetFor = (
+    tags: OpenGraphTags,
+    imageMeta = { naturalHeight: null, naturalWidth: null } as {
+      naturalHeight: number | null;
+      naturalWidth: number | null;
+    },
+  ) => fixSnippet(tags, evaluateChecks(tags, imageMeta), imageMeta);
+
+  it("should be empty when no check has a mechanical fix", () => {
+    expect(snippetFor(completeTags)).toBe("");
+    expect(snippetFor({ ...completeTags, ogImageAlt: "" })).toBe("");
+  });
+
+  it("should fill missing og tags from the fallbacks previews use", () => {
+    expect(
+      snippetFor({
+        ...completeTags,
+        ogDescription: "",
+        ogImage: "",
+        ogImageRaw: "",
+        ogTitle: "",
+        twitterDescription: "",
+        twitterTitle: "",
+      }),
+    ).toBe(
+      [
+        '<meta property="og:title" content="Coffee">',
+        '<meta property="og:description" content="A page about coffee.">',
+        '<meta property="og:image" content="https://example.com/og.png">',
+      ].join("\n"),
+    );
+  });
+
+  it("should leave out a missing tag when the page has no value for it", () => {
+    expect(
+      snippetFor({ ...completeTags, ogTitle: "", title: "", twitterTitle: "" }),
+    ).toBe("");
+  });
+
+  it("should escape attribute values", () => {
+    expect(
+      snippetFor({
+        ...completeTags,
+        ogTitle: "",
+        twitterTitle: 'Tea & "Coffee" <now>',
+      }),
+    ).toBe(
+      '<meta property="og:title" content="Tea &amp; &quot;Coffee&quot; &lt;now&gt;">',
+    );
+  });
+
+  it("should resolve a relative og:image and og:url", () => {
+    expect(
+      snippetFor({
+        ...completeTags,
+        ogImage: "https://example.com/opengraph-image",
+        ogImageRaw: "/opengraph-image",
+        ogUrl: "/coffee",
+      }),
+    ).toBe(
+      [
+        '<meta property="og:image" content="https://example.com/opengraph-image">',
+        '<meta property="og:url" content="https://example.com/coffee">',
+      ].join("\n"),
+    );
+  });
+
+  it("should not offer a fix for a data: og:image", () => {
+    const raw = "data:image/png;base64,iVBORw0KGgo=";
+    expect(snippetFor({ ...completeTags, ogImage: raw, ogImageRaw: raw })).toBe(
+      "",
+    );
+  });
+
+  it("should declare the measured image size on a dimension mismatch", () => {
+    expect(
+      snippetFor(completeTags, { naturalHeight: 418, naturalWidth: 800 }),
+    ).toBe(
+      [
+        '<meta property="og:image:width" content="800">',
+        '<meta property="og:image:height" content="418">',
+      ].join("\n"),
+    );
+  });
+
+  it("should add twitter:card only when it is missing", () => {
+    expect(snippetFor({ ...completeTags, twitterCard: "" })).toBe(
+      '<meta name="twitter:card" content="summary_large_image">',
+    );
+    expect(snippetFor({ ...completeTags, twitterCard: "summary" })).toBe("");
   });
 });
