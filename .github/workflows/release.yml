@@ -40,10 +40,8 @@ jobs:
       - if: steps.release.outputs.release_created
         run: |
           pnpm zip
-          gh release upload ${{ steps.release.outputs.tag_name }} .output/*-chrome.zip
           pnpm wxt submit --chrome-zip .output/*-chrome.zip
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HUSKY: "0"
           CHROME_API_VERSION: v2
           CHROME_EXTENSION_ID: ${{ vars.CHROME_EXTENSION_ID }}
