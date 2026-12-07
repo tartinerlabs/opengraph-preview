@@ -33,7 +33,7 @@ jobs:
         run: gh pr edit "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --add-assignee ruchernchong
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ fromJSON(steps.release.outputs.pr).number }}
+          PR_NUMBER: ${{ fromJSON(steps.release.outputs.pr || '{}').number }}
 
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0  # v7.0.0
         if: steps.release.outputs.release_created
