@@ -26,16 +26,22 @@ jobs:
       HEROUI_AUTH_TOKEN: ${{ secrets.HEROUI_AUTH_TOKEN }}
 
     steps:
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7  # v5.0.0
+        id: release
+
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0  # v7.0.0
-        with:
-          fetch-depth: 0
-          fetch-tags: true
+        if: steps.release.outputs.release_created
 
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1  # v3.2.0
+        if: steps.release.outputs.release_created
         with:
           cache: true
 
-      - run: pnpm exec semantic-release
+      - if: steps.release.outputs.release_created
+        run: |
+          pnpm zip
+          gh release upload ${{ steps.release.outputs.tag_name }} .output/*-chrome.zip
+          pnpm wxt submit --chrome-zip .output/*-chrome.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HUSKY: "0"
