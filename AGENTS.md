@@ -18,7 +18,7 @@ Static extension icons are under `public/icons/`. Finished Chrome Web Store artw
 
 Before opening a pull request, run `pnpm check`, `pnpm test`, `pnpm compile`, and `pnpm build`; CI (`.github/workflows/ci.yml`) requires all four. Husky runs gitleaks and lint-staged on pre-commit and commitlint on commit-msg.
 
-Chrome Web Store releases run from `.github/workflows/release.yml` after CI succeeds on `main`. semantic-release versions from conventional commits (`feat:` minor, `fix:` patch, `BREAKING CHANGE` major), then zips Chrome and runs `wxt submit`. Do not push version tags by hand. Firefox is not submitted; do not add Firefox or Edge submit flags until those listings exist.
+Chrome Web Store releases go through release-please (`.github/workflows/release.yml`). After CI succeeds on `main` it opens or updates a release PR with the version bump and changelog, computed from conventional commits (`feat:` minor, `fix:` patch, `BREAKING CHANGE` major). Merging that PR tags the release, zips Chrome, and runs `wxt submit`; nothing ships before then. Do not push version tags or edit the manifest version by hand. Firefox is not submitted; do not add Firefox or Edge submit flags until those listings exist.
 
 Set GitHub Actions variables `CHROME_EXTENSION_ID` and `CHROME_PUBLISHER_ID`, and secrets `CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL`, `CHROME_SERVICE_ACCOUNT_PRIVATE_KEY`, plus the existing `HEROUI_AUTH_TOKEN`. Use Chrome Web Store API v2: create a Google Cloud service account, enable the Chrome Web Store API, and add the service account email under Account in the Developer Dashboard. Publisher ID is the path segment in `https://chrome.google.com/webstore/devconsole/{publisherId}`. Do not commit `.env.submit`.
 
