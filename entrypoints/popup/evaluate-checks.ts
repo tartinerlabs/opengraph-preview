@@ -21,6 +21,7 @@ export const CHECK_IDS = [
   "og-url-relative",
   "og-url-canonical",
   "missing-image-alt",
+  "missing-image-dimensions",
   "image-dimension-mismatch",
   "image-too-small",
   "image-aspect",
@@ -329,6 +330,13 @@ export function evaluateChecks(
 
   const declaredWidth = parsePositiveInt(tags.ogImageWidth);
   const declaredHeight = parsePositiveInt(tags.ogImageHeight);
+  if (tags.ogImageRaw && (declaredWidth === null || declaredHeight === null)) {
+    checks.push({
+      id: "missing-image-dimensions",
+      message:
+        "og:image:width and og:image:height are not both set. Facebook may draw no image the first time the link is shared.",
+    });
+  }
   if (
     primaryRaw &&
     declaredWidth !== null &&
@@ -495,7 +503,8 @@ export function fixSnippet(
   }
 
   if (
-    ids.has("image-dimension-mismatch") &&
+    (ids.has("missing-image-dimensions") ||
+      ids.has("image-dimension-mismatch")) &&
     imageMeta.naturalWidth !== null &&
     imageMeta.naturalHeight !== null
   ) {

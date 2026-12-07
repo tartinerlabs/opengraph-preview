@@ -518,6 +518,35 @@ describe("evaluateChecks", () => {
     ).not.toContain("image-dimension-mismatch");
   });
 
+  it("should note og:image dimensions that are not both declared", () => {
+    const message =
+      "og:image:width and og:image:height are not both set. Facebook may draw no image the first time the link is shared.";
+    expect(
+      evaluateChecks({
+        ...completeTags,
+        ogImageHeight: "",
+        ogImageWidth: "",
+      }),
+    ).toEqual([{ id: "missing-image-dimensions", message, severity: "note" }]);
+    expect(
+      evaluateChecks({ ...completeTags, ogImageHeight: "" }).map(
+        (check) => check.id,
+      ),
+    ).toContain("missing-image-dimensions");
+  });
+
+  it("should skip the missing dimensions note when og:image is not set", () => {
+    expect(
+      evaluateChecks({
+        ...completeTags,
+        ogImage: "",
+        ogImageHeight: "",
+        ogImageRaw: "",
+        ogImageWidth: "",
+      }).map((check) => check.id),
+    ).not.toContain("missing-image-dimensions");
+  });
+
   it("should flag twitter:title over X's 70 character limit", () => {
     expect(
       evaluateChecks({ ...completeTags, twitterTitle: "a".repeat(71) }).map(
@@ -785,6 +814,17 @@ describe("fixSnippet", () => {
   it("should be empty when no check has a mechanical fix", () => {
     expect(snippetFor(completeTags)).toBe("");
     expect(snippetFor({ ...completeTags, ogImageAlt: "" })).toBe("");
+  });
+
+  it("should declare the measured size when dimensions are missing", () => {
+    const tags = { ...completeTags, ogImageHeight: "", ogImageWidth: "" };
+    expect(snippetFor(tags, { naturalHeight: 630, naturalWidth: 1200 })).toBe(
+      [
+        '<meta property="og:image:width" content="1200">',
+        '<meta property="og:image:height" content="630">',
+      ].join("\n"),
+    );
+    expect(snippetFor(tags)).toBe("");
   });
 
   it("should fill missing og tags from the fallbacks previews use", () => {
