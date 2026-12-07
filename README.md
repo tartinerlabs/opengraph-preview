@@ -4,6 +4,8 @@
 
 Browser extension that reads the current tab’s Open Graph tags and previews the standalone `og:image`, plus how it would look on X, Facebook, LinkedIn, Slack, Discord, WhatsApp, Telegram, and Reddit. Checks and Raw tags sit below every preview: Raw tags lists the live values, and Checks names crawler-invisible tags.
 
+**[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/open-graph-preview/ghhcmcnbmmjbpjkccjbfionakfighmbn)**
+
 Unlike websites such as metatags.io, this works on **localhost** — it reads the HTML already rendered in the tab, including Next.js `opengraph-image` / `generateMetadata` output.
 
 <p>
