@@ -19,6 +19,13 @@
 
 * add video link previews ([d28275e](https://github.com/tartinerlabs/opengraph-preview/commit/d28275e71d307ee93ae9063f13d219669ccc2bfe))
 
+## [0.8.0](https://github.com/tartinerlabs/opengraph-preview/compare/v0.7.0...v0.8.0) (2026-12-07)
+
+
+### Features
+
+* redesign extension icon ([c944d96](https://github.com/tartinerlabs/opengraph-preview/commit/c944d964f8b00662ca64bcb3b481e2832554b34d))
+
 ## [0.4.2](https://github.com/tartinerlabs/opengraph-preview/compare/v0.4.1...v0.4.2) (2026-12-06)
 
 
