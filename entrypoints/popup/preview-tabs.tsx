@@ -1,6 +1,4 @@
 import {
-  Alert,
-  Badge,
   Button,
   Card,
   Chip,
@@ -31,6 +29,7 @@ import {
   type Check,
   evaluateChecks,
   fallbackNote,
+  issuesLabel,
   splitCheckMessage,
 } from "./evaluate-checks.ts";
 import type { OpenGraphTags } from "./extract-open-graph.ts";
@@ -52,13 +51,15 @@ import type { TabIdentity } from "./use-open-graph-preview.ts";
 type PreviewProps = Parameters<typeof OgImagePreview>[0];
 
 const PLATFORM_TABS: Array<{
+  // Platforms that cache the first scrape, and how to refresh it.
+  cacheNote?: string;
   icon: string;
   id: PlatformId;
   label: string;
   Preview: (props: PreviewProps) => ReactNode;
   readsCardType: boolean;
-  // Approximate width the platform draws this card at. The 800px popup is
-  // wider than most feeds, so the stage caps each card rather than stretch it.
+  // Approximate width the platform draws this card at. The stage beside the
+  // rail is wider than most feeds, so it caps each card rather than stretch it.
   widthClassName: string;
 }> = [
   {
@@ -78,6 +79,8 @@ const PLATFORM_TABS: Array<{
     widthClassName: "max-w-[516px]",
   },
   {
+    cacheNote:
+      "Facebook caches the first scrape. Re-scrape the URL in Sharing Debugger.",
     icon: "simple-icons:facebook",
     id: "facebook",
     label: "Facebook",
@@ -86,6 +89,8 @@ const PLATFORM_TABS: Array<{
     widthClassName: "max-w-[500px]",
   },
   {
+    cacheNote:
+      "LinkedIn caches the first scrape. Re-scrape the URL in Post Inspector.",
     icon: "simple-icons:linkedin",
     id: "linkedin",
     label: "LinkedIn",
@@ -110,6 +115,7 @@ const PLATFORM_TABS: Array<{
     widthClassName: "max-w-[432px]",
   },
   {
+    cacheNote: "WhatsApp caches the first scrape. This popup cannot clear it.",
     icon: "simple-icons:whatsapp",
     id: "whatsapp",
     label: "WhatsApp",
@@ -118,6 +124,8 @@ const PLATFORM_TABS: Array<{
     widthClassName: "max-w-[396px]",
   },
   {
+    cacheNote:
+      "Telegram caches the first scrape. Send the URL to @WebpageBot to refresh it.",
     icon: "simple-icons:telegram",
     id: "telegram",
     label: "Telegram",
@@ -126,6 +134,7 @@ const PLATFORM_TABS: Array<{
     widthClassName: "max-w-[420px]",
   },
   {
+    cacheNote: "Reddit caches the first scrape. This popup cannot clear it.",
     icon: "simple-icons:reddit",
     id: "reddit",
     label: "Reddit",
@@ -276,7 +285,7 @@ function withTagTokens(text: string): ReactNode {
   return text.split(TAG_TOKEN).map((part, index) =>
     index % 2 === 1 ? (
       <code
-        className="rounded-md bg-default px-1 py-px font-mono text-[13px] text-foreground"
+        className="rounded-md bg-default px-1 py-px font-mono text-chrome text-foreground"
         // biome-ignore lint/suspicious/noArrayIndexKey: parts are positional and static
         key={index}
       >
@@ -292,9 +301,16 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-function pluralIssues(count: number): string {
-  return `${count} ${count === 1 ? "issue" : "issues"}`;
+// Video and player tags only apply to pages that embed media, so their rows
+// stay out of the table until one of them is set.
+function isMediaTag(label: string): boolean {
+  return label.startsWith("og:video") || label.startsWith("twitter:player");
 }
+
+const SEVERITY_ICON = {
+  error: "gravity-ui:circle-xmark",
+  note: "gravity-ui:circle-info",
+} as const;
 
 export function PreviewTabs({
   defaultSelectedKey = "image",
@@ -394,73 +410,91 @@ export function PreviewTabs({
   return (
     <div className="relative isolate flex flex-col overflow-hidden bg-background text-foreground">
       <PopupHeader
-        status={{ count: checks.length, kind: "issues", onPress: focusChecks }}
+        status={{ checks, kind: "issues", onPress: focusChecks }}
         tab={tab}
       />
       <main className="flex flex-col">
         <Tabs
-          className="mx-3 mt-0.5 w-auto gap-0"
+          className="mx-3 mt-1 w-auto gap-3"
+          orientation="vertical"
           selectedKey={selectedKey}
           variant="primary"
           onSelectionChange={(key) => {
             setSelectedKey(String(key));
           }}
         >
-          <Tabs.ListContainer className="tab-track rounded-full bg-[color-mix(in_oklab,var(--surface)_55%,transparent)] shadow-[inset_0_0_0_1px_var(--border)]">
+          <Tabs.ListContainer className="w-44 shrink-0 self-start rounded-2xl bg-[color-mix(in_oklab,var(--surface)_55%,transparent)] shadow-[inset_0_0_0_1px_var(--border)]">
             <Tabs.List
               aria-label="Platform previews"
-              className="gap-0.5 bg-transparent p-1"
+              className="w-full gap-0.5 bg-transparent p-1"
             >
               {PLATFORM_TABS.map(({ icon, id, label }) => {
-                const count = checksForPlatform(checks, id, tags).length;
+                const related = checksForPlatform(checks, id, tags);
+                const hasError = related.some(
+                  (check) => check.severity === "error",
+                );
                 return (
                   <Tabs.Tab
                     aria-label={
-                      count ? `${label}, ${pluralIssues(count)}` : undefined
+                      related.length
+                        ? `${label}, ${issuesLabel(related)}`
+                        : undefined
                     }
-                    className="h-8 w-auto shrink-0 gap-1.5 rounded-full px-3 text-[13px] data-[selected=true]:font-semibold data-[selected=true]:text-foreground"
+                    className="h-8 justify-start gap-2 rounded-xl px-2 text-start text-chrome data-[selected=true]:font-semibold data-[selected=true]:text-foreground"
                     id={id}
                     key={id}
                   >
-                    {/* The dot sits on the icon, at the tab's start, so the
-                      scroll chevron over the strip's end never hides it. */}
-                    <Badge.Anchor aria-hidden>
-                      <Icon className="size-3.5 shrink-0" icon={icon} />
-                      {count ? (
-                        <Badge
-                          className="size-2 min-h-0 min-w-0 [--badge-border:var(--segment)]"
-                          color="warning"
-                          placement="top-right"
-                          size="sm"
-                          variant="primary"
-                        />
-                      ) : null}
-                    </Badge.Anchor>
+                    <Icon
+                      aria-hidden
+                      className="size-3.5 shrink-0"
+                      icon={icon}
+                    />
                     {label}
-                    <Tabs.Indicator className="rounded-full bg-segment shadow-[var(--shadow-pill)]" />
+                    {/* An error gets its own icon and colour; notes get a
+                      quiet dot, so the rail only shouts when a card breaks. */}
+                    {hasError ? (
+                      <Icon
+                        aria-hidden
+                        className="ms-auto size-3.5 shrink-0 text-danger"
+                        icon={SEVERITY_ICON.error}
+                      />
+                    ) : related.length ? (
+                      <span
+                        aria-hidden
+                        className="ms-auto me-1 size-1.5 shrink-0 rounded-full bg-muted"
+                      />
+                    ) : null}
+                    <Tabs.Indicator className="rounded-xl bg-segment shadow-[var(--shadow-pill)]" />
                   </Tabs.Tab>
                 );
               })}
             </Tabs.List>
           </Tabs.ListContainer>
           {PLATFORM_TABS.map(
-            ({ id, label, Preview, readsCardType, widthClassName }) => {
+            ({
+              cacheNote,
+              id,
+              label,
+              Preview,
+              readsCardType,
+              widthClassName,
+            }) => {
               const related = checksForPlatform(checks, id, tags);
               const dimensions = dimensionsLabel(platformImage(id, tags));
               return (
                 <Tabs.Panel
-                  className="mt-3 rounded-3xl p-0 outline-none data-[focus-visible=true]:status-focused"
+                  className="min-w-0 flex-1 rounded-3xl p-0 outline-none data-[focus-visible=true]:status-focused"
                   id={id}
                   key={id}
                 >
                   <div className="stage rounded-3xl p-2">
-                    <div className="flex min-h-[22px] items-center gap-1.5 px-1 pt-0.5 pb-2 text-[13px] leading-[18px] text-muted">
+                    <div className="flex min-h-6 items-center gap-2 px-1 pb-2 text-chrome leading-4.5 text-muted">
                       <span className="font-semibold text-foreground">
                         {label}
                       </span>
                       {readsCardType ? (
                         <Chip
-                          className="h-[22px] rounded-md bg-surface px-1.5 font-mono text-foreground shadow-[inset_0_0_0_1px_var(--border)]"
+                          className="h-6 rounded-md bg-surface px-1.5 font-mono text-foreground shadow-[inset_0_0_0_1px_var(--border)]"
                           color="default"
                           size="sm"
                           variant="tertiary"
@@ -494,29 +528,25 @@ export function PreviewTabs({
                     {related.length > 0 ? (
                       <RelatedIssue checks={related} onShowAll={focusChecks} />
                     ) : null}
+                    {cacheNote ? (
+                      <p className="flex items-start gap-2 px-1 pt-2 text-chrome leading-4.5 text-muted">
+                        <Icon
+                          aria-hidden
+                          className="mt-0.5 size-3.5 shrink-0"
+                          icon="gravity-ui:arrows-rotate-right"
+                        />
+                        {cacheNote}
+                      </p>
+                    ) : null}
                   </div>
                 </Tabs.Panel>
               );
             },
           )}
         </Tabs>
-        <ChecksSection checks={checks} checksRef={checksRef} tags={tags} />
+        <ChecksSection checks={checks} checksRef={checksRef} url={tags.url} />
         <RawTagsSection tags={tags} />
-        <Alert
-          className="mx-3 mt-4 mb-3.5 w-auto gap-2.5 rounded-[14px] bg-[var(--note)] px-3 py-2.5 shadow-none"
-          status="accent"
-        >
-          <Alert.Indicator className="p-0">
-            <Icon className="mt-px size-4" icon="gravity-ui:circle-info" />
-          </Alert.Indicator>
-          <Alert.Content>
-            <Alert.Description className="text-[13px] leading-[18px] text-foreground">
-              Facebook, LinkedIn, Reddit, Telegram, and WhatsApp cache the first
-              scrape.{" "}
-              <span className="text-muted">This popup cannot clear it.</span>
-            </Alert.Description>
-          </Alert.Content>
-        </Alert>
+        <div className="h-4" />
       </main>
     </div>
   );
@@ -536,11 +566,11 @@ function RelatedIssue({
   const more = checks.length - 1;
 
   return (
-    <p className="flex items-start gap-2 px-1 pt-2.5 pb-0.5 text-[13px] leading-[18px] text-muted">
+    <p className="flex items-start gap-2 px-1 pt-2 text-chrome leading-4.5 text-muted">
       <Icon
         aria-hidden
-        className="mt-0.5 size-3.5 shrink-0 text-warning-soft-foreground"
-        icon="gravity-ui:triangle-exclamation"
+        className={`mt-0.5 size-3.5 shrink-0 ${first.severity === "error" ? "text-danger" : ""}`}
+        icon={SEVERITY_ICON[first.severity]}
       />
       <span className="min-w-0 [overflow-wrap:anywhere]">
         {first.message}
@@ -548,7 +578,7 @@ function RelatedIssue({
           <>
             {" "}
             <Link
-              className="text-[13px] font-medium text-foreground underline decoration-[var(--border)] underline-offset-2 hover:decoration-current"
+              className="text-chrome font-medium text-foreground underline decoration-[var(--border)] underline-offset-2 hover:decoration-current"
               onPress={onShowAll}
             >
               {more} more in Checks
@@ -563,14 +593,12 @@ function RelatedIssue({
 function ChecksSection({
   checks,
   checksRef,
-  tags,
+  url,
 }: {
   checks: Check[];
   checksRef: RefObject<HTMLElement | null>;
-  tags: OpenGraphTags;
+  url: string;
 }) {
-  const setCount = RAW_TAG_ROWS.filter((row) => row.value(tags)).length;
-
   return (
     <section
       aria-labelledby="checks-heading"
@@ -579,40 +607,35 @@ function ChecksSection({
       tabIndex={-1}
     >
       <ItemCardGroup layout="list" variant="default">
-        <ItemCardGroup.Header className="flex items-center gap-2 px-3 pt-3 pb-1.5">
+        <ItemCardGroup.Header className="flex items-center gap-2 px-3 pt-3 pb-1">
           <div className="flex min-w-0 flex-1 items-baseline gap-2">
             <ItemCardGroup.Title
               aria-level={2}
-              className="text-[15px] leading-5 tracking-[-0.012em]"
+              className="text-title leading-5 tracking-[-0.012em]"
               id="checks-heading"
             >
               Checks
             </ItemCardGroup.Title>
             <ItemCardGroup.Description className="mt-0 tabular-nums">
-              {checks.length === 0 ? "No issues" : pluralIssues(checks.length)}
+              {issuesLabel(checks)}
             </ItemCardGroup.Description>
           </div>
           {checks.length > 0 ? (
             <CopyButton
               label="issues"
-              value={[tags.url, ...checks.map((check) => check.message)].join(
-                "\n",
-              )}
+              value={[url, ...checks.map((check) => check.message)].join("\n")}
             />
           ) : null}
         </ItemCardGroup.Header>
         {checks.length === 0 ? (
-          <ItemCard className="items-start px-3 py-2.5" variant="transparent">
-            <ItemCard.Icon className="size-7 rounded-[9px] bg-success-soft text-success-soft-foreground">
+          <ItemCard className="items-center px-3 py-2" variant="transparent">
+            <ItemCard.Icon className="size-7 rounded-lg bg-success-soft text-success-soft-foreground">
               <Icon aria-hidden icon="gravity-ui:circle-check" />
             </ItemCard.Icon>
             <ItemCard.Content>
-              <ItemCard.Title className="leading-5">
+              <ItemCard.Title>
                 No issues in the tags this popup can see.
               </ItemCard.Title>
-              <ItemCard.Description>
-                {setCount} of {RAW_TAG_ROWS.length} tags set.
-              </ItemCard.Description>
             </ItemCard.Content>
           </ItemCard>
         ) : (
@@ -623,19 +646,20 @@ function ChecksSection({
                 <li key={check.id}>
                   {index > 0 ? <Separator className="mx-3 w-auto" /> : null}
                   <ItemCard
-                    className="items-start px-3 py-2.5"
+                    className="items-start px-3 py-2"
                     variant="transparent"
                   >
-                    <ItemCard.Icon className="size-7 rounded-[9px] bg-warning-soft text-warning-soft-foreground">
-                      <Icon
-                        aria-hidden
-                        icon="gravity-ui:triangle-exclamation"
-                      />
+                    <ItemCard.Icon
+                      className={`size-7 rounded-lg ${
+                        check.severity === "error"
+                          ? "bg-danger-soft text-danger-soft-foreground"
+                          : "bg-default text-muted"
+                      }`}
+                    >
+                      <Icon aria-hidden icon={SEVERITY_ICON[check.severity]} />
                     </ItemCard.Icon>
                     <ItemCard.Content>
-                      <ItemCard.Title className="leading-5">
-                        {withTagTokens(lead)}
-                      </ItemCard.Title>
+                      <ItemCard.Title>{withTagTokens(lead)}</ItemCard.Title>
                       {detail ? (
                         <ItemCard.Description>
                           {withTagTokens(detail)}
@@ -681,16 +705,9 @@ function RawTagValue({
     const note = fallbackNote(label, tags);
     return (
       <div className="flex flex-col items-start gap-0.5">
-        <Chip
-          className="h-5 rounded-md border border-dashed border-[color-mix(in_oklab,var(--muted)_45%,transparent)] bg-transparent px-1.5 font-sans text-muted"
-          color="default"
-          size="sm"
-          variant="tertiary"
-        >
-          <Chip.Label>Not set</Chip.Label>
-        </Chip>
+        <span className="font-sans text-muted">Not set</span>
         {note ? (
-          <span className="font-sans text-[13px] leading-[18px] text-muted">
+          <span className="font-sans text-chrome leading-4.5 text-muted">
             {withTagTokens(note)}
           </span>
         ) : null}
@@ -718,6 +735,8 @@ function RawTagValue({
 
 function RawTagsSection({ tags }: { tags: OpenGraphTags }) {
   const setCount = RAW_TAG_ROWS.filter((row) => row.value(tags)).length;
+  const mediaRows = RAW_TAG_ROWS.filter((row) => isMediaTag(row.label));
+  const hideMedia = mediaRows.every((row) => !row.value(tags));
 
   return (
     <section aria-labelledby="raw-tags-heading" className="mx-3 mt-4">
@@ -725,23 +744,27 @@ function RawTagsSection({ tags }: { tags: OpenGraphTags }) {
         <Card.Header className="flex-row items-baseline gap-2 px-3 pt-3 pb-1">
           <Card.Title
             aria-level={2}
-            className="text-[15px] font-semibold leading-5 tracking-[-0.012em]"
+            className="text-title font-semibold leading-5 tracking-[-0.012em]"
             id="raw-tags-heading"
             role="heading"
           >
             Raw tags
           </Card.Title>
-          <Card.Description className="text-[13px] tabular-nums text-muted">
-            {setCount} of {RAW_TAG_ROWS.length} set
+          <Card.Description className="text-chrome tabular-nums text-muted">
+            {setCount} set
           </Card.Description>
         </Card.Header>
         <Card.Content className="gap-0">
           {RAW_TAG_GROUPS.map((group, index) => {
-            const rows = RAW_TAG_ROWS.filter((row) => row.group === group.name);
+            const rows = RAW_TAG_ROWS.filter(
+              (row) =>
+                row.group === group.name &&
+                !(hideMedia && isMediaTag(row.label)),
+            );
             return (
               <Fragment key={group.name}>
                 {index > 0 ? <Separator /> : null}
-                <p className="flex items-center gap-1.5 px-3 pt-2.5 pb-1 text-[13px] font-semibold leading-[18px] text-muted">
+                <p className="flex items-center gap-1.5 px-3 pt-2.5 pb-1 text-chrome font-semibold leading-4.5 text-muted">
                   <Icon
                     aria-hidden
                     className={group.iconClassName}
@@ -756,7 +779,7 @@ function RawTagsSection({ tags }: { tags: OpenGraphTags }) {
                   <Table.ScrollContainer>
                     <Table.Content
                       aria-label={`${group.name} tags`}
-                      className="text-[13px] leading-5"
+                      className="text-chrome leading-5"
                     >
                       <Table.Header className="sr-only">
                         <Table.Column className="w-[172px]" isRowHeader>
@@ -774,10 +797,10 @@ function RawTagsSection({ tags }: { tags: OpenGraphTags }) {
                               id={row.label}
                               key={row.label}
                             >
-                              <Table.Cell className="w-[172px] max-w-[172px] truncate bg-transparent py-[7px] ps-3 pe-2 align-top font-mono text-[13px] text-muted">
+                              <Table.Cell className="w-[172px] max-w-[172px] truncate bg-transparent py-2 ps-3 pe-2 align-top font-mono text-chrome text-muted">
                                 <span title={row.label}>{row.label}</span>
                               </Table.Cell>
-                              <Table.Cell className="bg-transparent px-0 py-[7px] pe-2 align-top text-[13px] leading-5 text-foreground [overflow-wrap:anywhere]">
+                              <Table.Cell className="bg-transparent px-0 py-2 pe-2 align-top text-chrome leading-5 text-foreground [overflow-wrap:anywhere]">
                                 <RawTagValue
                                   label={row.label}
                                   mono={row.mono}
@@ -800,6 +823,14 @@ function RawTagsSection({ tags }: { tags: OpenGraphTags }) {
               </Fragment>
             );
           })}
+          {hideMedia ? (
+            <>
+              <Separator />
+              <p className="px-3 py-2 text-chrome leading-4.5 text-muted">
+                {mediaRows.length} video and player tags, none set.
+              </p>
+            </>
+          ) : null}
         </Card.Content>
       </Card>
     </section>
@@ -807,10 +838,18 @@ function RawTagsSection({ tags }: { tags: OpenGraphTags }) {
 }
 
 function CopyButton({ label, value }: { label: string; value: string }) {
-  const [copied, setCopied] = useState(false);
+  const [result, setResult] = useState<"copied" | "failed" | null>(null);
   const timeoutRef = useRef<number | undefined>(undefined);
 
   useEffect(() => () => window.clearTimeout(timeoutRef.current), []);
+
+  const show = (next: "copied" | "failed") => {
+    setResult(next);
+    window.clearTimeout(timeoutRef.current);
+    timeoutRef.current = window.setTimeout(() => {
+      setResult(null);
+    }, 1500);
+  };
 
   return (
     <>
@@ -818,33 +857,48 @@ function CopyButton({ label, value }: { label: string; value: string }) {
         <Button
           aria-label={`Copy ${label}`}
           className={`size-7 rounded-lg transition-colors duration-150 motion-reduce:transition-none ${
-            copied
+            result === "copied"
               ? "[--button-bg:var(--accent-soft)] [--button-fg:var(--accent-soft-foreground)]"
-              : "text-muted hover:text-foreground [--button-bg-hover:var(--default)]"
+              : result === "failed"
+                ? "[--button-bg:var(--danger-soft)] [--button-fg:var(--danger-soft-foreground)]"
+                : "text-muted hover:text-foreground [--button-bg-hover:var(--default)]"
           }`}
           isIconOnly
           size="sm"
           variant="ghost"
           onPress={() => {
-            void navigator.clipboard.writeText(value).then(() => {
-              setCopied(true);
-              window.clearTimeout(timeoutRef.current);
-              timeoutRef.current = window.setTimeout(() => {
-                setCopied(false);
-              }, 1500);
-            });
+            navigator.clipboard.writeText(value).then(
+              () => show("copied"),
+              () => show("failed"),
+            );
           }}
         >
           <Icon
             className="size-4 animate-in fade-in zoom-in-75 duration-150 motion-reduce:animate-none"
-            icon={copied ? "gravity-ui:check" : "gravity-ui:copy"}
-            key={copied ? "check" : "copy"}
+            icon={
+              result === "copied"
+                ? "gravity-ui:check"
+                : result === "failed"
+                  ? "gravity-ui:xmark"
+                  : "gravity-ui:copy"
+            }
+            key={result ?? "copy"}
           />
         </Button>
-        <Tooltip.Content>{copied ? "Copied" : "Copy"}</Tooltip.Content>
+        <Tooltip.Content>
+          {result === "copied"
+            ? "Copied"
+            : result === "failed"
+              ? "Copy failed"
+              : "Copy"}
+        </Tooltip.Content>
       </Tooltip>
       <span aria-live="polite" className="sr-only">
-        {copied ? `Copied ${label}` : ""}
+        {result === "copied"
+          ? `Copied ${label}`
+          : result === "failed"
+            ? `Could not copy ${label}`
+            : ""}
       </span>
     </>
   );

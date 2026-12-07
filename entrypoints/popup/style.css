@@ -2,6 +2,13 @@
 @import "@heroui/styles";
 @import "@heroui-pro/react/css";
 
+/* Chrome type: body and labels at 13px, section and page titles at 15px.
+   Used as text-chrome and text-title. */
+@theme {
+  --text-chrome: 0.8125rem;
+  --text-title: 0.9375rem;
+}
+
 /* Tokens. HeroUI declares its tokens inside @layer base; these overrides are
    unlayered so they win, and they are ordered light -> prefers-color-scheme
    fallback -> .dark so the light values are never pinned in dark mode.
@@ -34,9 +41,8 @@
   --success-soft-foreground: oklch(0.44 0.11 155);
   --stage: oklch(0.956 0.008 285);
   --stage-dot: oklch(0.88 0.012 285);
-  --note: color-mix(in oklab, var(--accent-soft) 70%, transparent);
   --glow-a: oklch(0.78 0.14 282 / 0.4);
-  --glow-b: oklch(0.84 0.11 340 / 0.3);
+  --glow-b: oklch(0.84 0.1 282 / 0.3);
   --shadow-card:
     0 0 0 1px var(--border), 0 1px 2px oklch(0.3 0.03 285 / 0.05),
     0 6px 16px -8px oklch(0.3 0.05 285 / 0.12);
@@ -71,9 +77,8 @@
     --success-soft-foreground: oklch(0.86 0.1 155);
     --stage: oklch(0.13 0.01 285);
     --stage-dot: oklch(0.26 0.014 285);
-    --note: color-mix(in oklab, var(--accent-soft) 45%, var(--background));
     --glow-a: oklch(0.55 0.18 282 / 0.32);
-    --glow-b: oklch(0.55 0.16 340 / 0.18);
+    --glow-b: oklch(0.55 0.14 282 / 0.18);
     --shadow-card: 0 0 0 1px var(--border), inset 0 1px 0 oklch(1 0 0 / 0.04);
     --shadow-pill:
       0 0 0 1px oklch(1 0 0 / 0.1), inset 0 1px 0 oklch(1 0 0 / 0.06);
@@ -105,9 +110,8 @@
   --success-soft-foreground: oklch(0.86 0.1 155);
   --stage: oklch(0.13 0.01 285);
   --stage-dot: oklch(0.26 0.014 285);
-  --note: color-mix(in oklab, var(--accent-soft) 45%, var(--background));
   --glow-a: oklch(0.55 0.18 282 / 0.32);
-  --glow-b: oklch(0.55 0.16 340 / 0.18);
+  --glow-b: oklch(0.55 0.14 282 / 0.18);
   --shadow-card: 0 0 0 1px var(--border), inset 0 1px 0 oklch(1 0 0 / 0.04);
   --shadow-pill:
     0 0 0 1px oklch(1 0 0 / 0.1), inset 0 1px 0 oklch(1 0 0 / 0.06);
@@ -165,30 +169,39 @@
     line-height: 1.125rem;
   }
 
-  /* Tab strip: HeroUI's Tabs.ListContainer wraps the list in its own
-     ScrollShadow (64px fade, set inline) plus scroll chevrons. A 64px fade eats
-     most of a 13px tab, so shorten it, and give the chevrons a 24px target. */
-  .tab-track .tabs__list-container__scroller {
-    /* biome-ignore lint/complexity/noImportantStyles: ScrollShadow sets the size as an inline style */
-    --scroll-shadow-size: 28px !important;
-    /* Arrow-key focus scrolls the tab clear of the fade and the chevron. */
-    scroll-padding-inline: 2rem;
+  /* The inset ring on soft status tiles and pills. */
+  .soft-ring-accent {
+    box-shadow: inset 0 0 0 1px
+      color-mix(in oklab, var(--accent) 20%, transparent);
   }
 
-  .tab-track > .tabs__list-container__scroll-prev,
-  .tab-track > .tabs__list-container__scroll-next {
-    width: 1.5rem;
-    height: 1.5rem;
-    background-color: var(--segment);
-    box-shadow: var(--shadow-pill);
+  .soft-ring-warning {
+    box-shadow: inset 0 0 0 1px
+      color-mix(in oklab, var(--warning) 20%, transparent);
   }
 
-  /* Check messages wrap; ItemCard truncates by default. */
+  .soft-ring-success {
+    box-shadow: inset 0 0 0 1px
+      color-mix(in oklab, var(--success-soft-foreground) 20%, transparent);
+  }
+
+  .soft-ring-danger {
+    box-shadow: inset 0 0 0 1px
+      color-mix(in oklab, var(--danger) 20%, transparent);
+  }
+
+  /* Check messages wrap; ItemCard truncates by default. The title ships at
+     14px, between the two chrome sizes, so it takes the 13px step. */
   .item-card__title,
   .item-card__description {
     white-space: normal;
     overflow-wrap: anywhere;
     width: auto;
+  }
+
+  .item-card__title {
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
   }
 
   /* TextShimmer's resting colour is currentColor at 45% alpha, under 4.5:1.

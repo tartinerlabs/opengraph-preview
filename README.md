@@ -44,8 +44,8 @@ The extension is a single popup entrypoint (no background or content script). Ev
 - `use-open-graph-preview.ts` — queries the active tab and injects the extractor via `browser.scripting.executeScript`
 - `extract-open-graph.ts` — the injected, self-contained reader plus pure URL helpers; returns og vs twitter provenance, `twitter:card`, `theme-color`, and source-vs-live tag diffs (unit-tested)
 - `evaluate-checks.ts` — ship/no-ship checks over those tags (unit-tested)
-- `check-platforms.ts` — which checks change which platform card; drives the tab issue dots (unit-tested)
-- `app.tsx`, `popup-header.tsx`, `preview-tabs.tsx`, `platform-previews.tsx`, `preview-image.tsx` — UI states and one component per platform surface; the tab strip (Image, X, Facebook, LinkedIn, Slack, Discord, WhatsApp, Telegram, Reddit) scrolls horizontally, with Checks and Raw tags below it
+- `check-platforms.ts` — which checks change which platform card; drives the rail status marks (unit-tested)
+- `app.tsx`, `popup-header.tsx`, `preview-tabs.tsx`, `platform-previews.tsx`, `preview-image.tsx` — UI states and one component per platform surface; the platforms (Image, X, Facebook, LinkedIn, Slack, Discord, WhatsApp, Telegram, Reddit) sit in a rail left of the card, with Checks and Raw tags below
 
 `marketing/` holds the finished Chrome Web Store artwork and is not part of the extension bundle. `.wxt/` and `.output/` are generated.
 

@@ -1,21 +1,21 @@
 import { Button, Chip, Skeleton } from "@heroui/react";
 import { TextShimmer } from "@heroui-pro/react";
 import { Icon } from "@iconify/react";
+import { type Check, issuesLabel } from "./evaluate-checks.ts";
 import { describeTab } from "./extract-open-graph.ts";
 import type { TabIdentity } from "./use-open-graph-preview.ts";
 
 export type HeaderStatus =
   | { kind: "loading" }
   | { kind: "none"; label: "Not readable" | "No result" }
-  | { count: number; kind: "issues"; onPress: () => void };
+  | { checks: readonly Check[]; kind: "issues"; onPress: () => void };
 
-// No HeroUI variant is warning-soft or success-soft, so the ready pill sets
-// the Button's own colour variables from the soft status tokens.
+// No HeroUI variant is danger-soft with a ring, so the pill sets the Button's
+// own colour variables from the soft status tokens. Notes alone stay neutral.
 const STATUS_TINT = {
-  clean:
-    "[--button-bg:var(--success-soft)] [--button-bg-hover:color-mix(in_oklab,var(--success-soft)_88%,var(--success-soft-foreground))] [--button-fg:var(--success-soft-foreground)] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--success-soft-foreground)_22%,transparent)]",
-  issues:
-    "[--button-bg:var(--warning-soft)] [--button-bg-hover:color-mix(in_oklab,var(--warning-soft)_88%,var(--warning))] [--button-fg:var(--warning-soft-foreground)] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--warning)_28%,transparent)]",
+  error:
+    "[--button-bg:var(--danger-soft)] [--button-bg-hover:color-mix(in_oklab,var(--danger-soft)_88%,var(--danger))] [--button-fg:var(--danger-soft-foreground)] soft-ring-danger",
+  note: "[--button-bg:var(--default)] [--button-bg-hover:color-mix(in_oklab,var(--default)_88%,var(--foreground))] [--button-fg:var(--foreground)] shadow-[inset_0_0_0_1px_var(--border)]",
 };
 
 function StatusNode({ status }: { status: HeaderStatus }) {
@@ -25,7 +25,7 @@ function StatusNode({ status }: { status: HeaderStatus }) {
         aria-hidden
         className="shrink-0 animate-in fade-in fill-mode-both delay-300 motion-reduce:animate-none"
       >
-        <TextShimmer className="status-shimmer text-[13px] font-semibold">
+        <TextShimmer className="status-shimmer text-chrome font-semibold">
           Reading tags
         </TextShimmer>
       </span>
@@ -35,7 +35,7 @@ function StatusNode({ status }: { status: HeaderStatus }) {
   if (status.kind === "none") {
     return (
       <Chip
-        className="h-7 shrink-0 rounded-full px-2.5 font-semibold"
+        className="h-7 shrink-0 rounded-full px-3 font-semibold"
         color="default"
         size="md"
         variant="soft"
@@ -45,14 +45,29 @@ function StatusNode({ status }: { status: HeaderStatus }) {
     );
   }
 
-  const { count } = status;
-  const text =
-    count === 0 ? "No issues" : `${count} ${count === 1 ? "issue" : "issues"}`;
+  const { checks } = status;
+  const text = issuesLabel(checks);
+
+  // Nothing to jump to, so a clean page gets a static chip, not a button.
+  if (checks.length === 0) {
+    return (
+      <Chip
+        className="h-7 shrink-0 gap-1.5 rounded-full bg-success-soft px-3 font-semibold text-success-soft-foreground soft-ring-success"
+        size="md"
+        variant="soft"
+      >
+        <Icon aria-hidden className="size-3.5" icon="gravity-ui:circle-check" />
+        <Chip.Label>{text}</Chip.Label>
+      </Chip>
+    );
+  }
+
+  const hasError = checks.some((check) => check.severity === "error");
 
   return (
     <Button
       aria-label={`${text}. Go to Checks`}
-      className={`h-7 min-w-0 shrink-0 gap-1.5 rounded-full px-2.5 text-[13px] font-semibold tabular-nums ${count === 0 ? STATUS_TINT.clean : STATUS_TINT.issues}`}
+      className={`h-7 min-w-0 shrink-0 gap-1.5 rounded-full ps-3 pe-2 text-chrome font-semibold tabular-nums ${hasError ? STATUS_TINT.error : STATUS_TINT.note}`}
       size="sm"
       variant="tertiary"
       onPress={status.onPress}
@@ -60,13 +75,11 @@ function StatusNode({ status }: { status: HeaderStatus }) {
       <Icon
         aria-hidden
         className="size-3.5"
-        icon={
-          count === 0
-            ? "gravity-ui:circle-check"
-            : "gravity-ui:triangle-exclamation"
-        }
+        icon={hasError ? "gravity-ui:circle-xmark" : "gravity-ui:circle-info"}
       />
       {text}
+      {/* The chevron is what separates this button from the static chips. */}
+      <Icon aria-hidden className="size-3.5" icon="gravity-ui:chevron-down" />
     </Button>
   );
 }
@@ -83,7 +96,7 @@ export function PopupHeader({
   return (
     <>
       <div aria-hidden className="popup-glow" />
-      <header className="flex items-center gap-2.5 px-3 pt-3.5 pb-2.5">
+      <header className="flex items-center gap-3 px-3 pt-3 pb-3">
         <h1 className="sr-only">Open Graph Preview</h1>
         {/* The extension icon already carries its own tile, so a plain img
           fits better than an Avatar frame around it. */}
@@ -98,14 +111,14 @@ export function PopupHeader({
           {identity ? (
             <>
               <p
-                className="truncate text-[15px] font-semibold leading-5 tracking-[-0.012em]"
+                className="truncate text-title font-semibold leading-5 tracking-[-0.012em]"
                 title={tab?.title || undefined}
               >
                 {identity.primary}
               </p>
               {identity.secondary ? (
                 <p
-                  className="truncate font-mono text-[13px] leading-[18px] text-muted"
+                  className="truncate font-mono text-chrome leading-4.5 text-muted"
                   title={tab?.url}
                 >
                   {identity.secondary}
@@ -124,7 +137,7 @@ export function PopupHeader({
               />
             </div>
           ) : (
-            <p className="truncate text-[15px] font-semibold leading-5 tracking-[-0.012em]">
+            <p className="truncate text-title font-semibold leading-5 tracking-[-0.012em]">
               No page URL
             </p>
           )}

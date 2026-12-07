@@ -76,8 +76,10 @@ export function useOpenGraphPreview(): PreviewState {
           },
         });
       } catch {
+        // Not a known restricted URL, so the cause is unknown: the error
+        // state says so instead of blaming the page type.
         if (!cancelled) {
-          setState({ status: "restricted", tab: identity });
+          setState({ status: "error", tab: identity });
         }
       }
     };
