@@ -78,6 +78,8 @@ export const CHECK_PLATFORMS: Record<CheckId, readonly PlatformId[]> = {
   "image-aspect": ["reddit"],
   // Both branches exceed WhatsApp's 600 KB. Facebook is added above 8 MB.
   "image-file-size": ["whatsapp"],
+  // Named in the message.
+  "missing-image-dimensions": ["facebook"],
   // The popup resolves relative URLs against the tab, so no card here changes.
   "relative-image": [],
   "crawler-invisible": [],

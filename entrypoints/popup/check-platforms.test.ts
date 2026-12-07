@@ -134,6 +134,15 @@ describe("checksForPlatform", () => {
     ]);
   });
 
+  it("should give Facebook the missing dimensions note", () => {
+    const undeclared = { ...tags, ogImageHeight: "", ogImageWidth: "" };
+    expect(
+      ids(
+        checksForPlatform(evaluateChecks(undeclared), "facebook", undeclared),
+      ),
+    ).toEqual(["missing-image-dimensions"]);
+  });
+
   it("should give Reddit the aspect check", () => {
     expect(ids(checksForPlatform(checks, "reddit", tags))).toEqual([
       "image-aspect",
