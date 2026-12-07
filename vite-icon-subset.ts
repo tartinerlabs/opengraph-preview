@@ -24,6 +24,7 @@ export const ICON_NAMES = {
     "linkedin",
     "reddit",
     "slack",
+    "telegram",
     "whatsapp",
     "x",
   ],

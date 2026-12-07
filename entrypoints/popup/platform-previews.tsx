@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { discordDrawsVideo } from "./check-platforms.ts";
+import { drawsOgVideo } from "./check-platforms.ts";
 import { displayHostname, type OpenGraphTags } from "./extract-open-graph.ts";
-import { PreviewImage } from "./preview-image.tsx";
+import { freshImageSrc, PreviewImage } from "./preview-image.tsx";
 
 type PlatformPreviewProps = OpenGraphTags & {
   brokenImageUrls: ReadonlySet<string>;
@@ -290,7 +290,7 @@ export function DiscordPreview({
 }: PlatformPreviewProps) {
   const embedTitle = ogTitle || title;
   // Discord's video embed drops the description and always draws the poster large.
-  const video = discordDrawsVideo({ ogVideo, ogVideoType });
+  const video = drawsOgVideo({ ogVideo, ogVideoType });
   const embedDescription = video ? "" : ogDescription || description;
   const barColor = themeColor || "#202225";
   const large = discordUsesLargeImage(
@@ -382,6 +382,69 @@ export function WhatsAppPreview({
             <p className="text-[12px] leading-4 text-[#667781]">{domain}</p>
           ) : null}
         </div>
+      </div>
+    </div>
+  );
+}
+
+export function TelegramPreview({
+  brokenImageUrls,
+  description,
+  image,
+  ogVideo,
+  ogVideoType,
+  onImageBroken,
+  siteName,
+  title,
+}: PlatformPreviewProps) {
+  const [brokenVideoUrl, setBrokenVideoUrl] = useState("");
+  const imageSrc = previewSrc(image, brokenImageUrls, onImageBroken);
+  const showImage = Boolean(image) && !imageSrc.broken;
+  // Telegram autoplays the video muted and looped in place of the image.
+  // Reduced motion, a URL crawlers cannot resolve, or a failed load keep the
+  // image instead.
+  const videoUrl = ogVideo.trim();
+  const playVideo =
+    drawsOgVideo({ ogVideo, ogVideoType }) &&
+    /^https?:\/\//i.test(videoUrl) &&
+    brokenVideoUrl !== videoUrl &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  return (
+    <div className="rounded-xl bg-white p-2 font-sans">
+      <div className="flex flex-col gap-0.5 rounded-[4px] border-l-[3px] border-[#3390ec] bg-[#3390ec1a] py-1 pr-2 pl-2">
+        <p className="truncate text-[14px] font-semibold leading-5 text-[#3390ec]">
+          {siteName}
+        </p>
+        <p className="line-clamp-2 text-[14px] font-semibold leading-5 text-black">
+          {title}
+        </p>
+        {description ? (
+          <p className="line-clamp-4 text-[14px] leading-5 text-black">
+            {description}
+          </p>
+        ) : null}
+        {playVideo ? (
+          <video
+            aria-label={title}
+            autoPlay
+            className="mt-1 mb-1 max-h-[320px] w-full rounded-[4px] object-cover"
+            loop
+            muted
+            onError={() => {
+              setBrokenVideoUrl(videoUrl);
+            }}
+            playsInline
+            poster={showImage ? freshImageSrc(image) : undefined}
+            src={videoUrl}
+          />
+        ) : showImage ? (
+          <PreviewImage
+            alt={title}
+            className="mt-1 mb-1 max-h-[320px] w-full rounded-[4px] object-cover"
+            {...imageSrc}
+          />
+        ) : null}
       </div>
     </div>
   );
